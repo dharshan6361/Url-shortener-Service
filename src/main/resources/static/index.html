@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortly - URL Shortener</title>
+<style>
+  :root { --bg:#f5f7fb; --card:#fff; --text:#1c2333; --muted:#6b7385; --accent:#4f46e5; --border:#dde1ea; --ok:#0f9d58; --err:#d93025; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151f; --card:#1b2030; --text:#e8ebf4; --muted:#9aa3b8; --border:#2c3348; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text);
+         display:flex; justify-content:center; padding:40px 16px; }
+  .card { background:var(--card); width:100%; max-width:560px; border-radius:14px; padding:28px;
+          border:1px solid var(--border); }
+  h1 { margin:0 0 4px; font-size:1.6rem; }
+  p.sub { margin:0 0 20px; color:var(--muted); }
+  input { width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid var(--border);
+          background:transparent; color:var(--text); font-size:1rem; }
+  button { padding:12px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff;
+           font-size:1rem; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  .result { margin-top:18px; padding:14px; border-radius:8px; border:1px solid var(--border); display:none; word-break:break-all; }
+  .ok { color:var(--ok); } .err { color:var(--err); }
+  hr { border:0; border-top:1px solid var(--border); margin:24px 0; }
+  .row { display:flex; gap:8px; } .row input { margin-bottom:0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Shortly</h1>
+  <p class="sub">Paste a long link, get a short one.</p>
+
+  <input id="url" placeholder="https://example.com/a/very/long/link">
+  <input id="alias" placeholder="Custom alias (optional), e.g. my-resume">
+  <button onclick="shorten()">Shorten</button>
+  <div id="result" class="result"></div>
+
+  <hr>
+  <p class="sub">Check click stats</p>
+  <div class="row">
+    <input id="statCode" placeholder="Short code, e.g. aB3xYz">
+    <button class="secondary" onclick="stats()">Stats</button>
+  </div>
+  <div id="statResult" class="result"></div>
+</div>
+
+<script>
+async function shorten() {
+  const box = document.getElementById('result');
+  box.style.display = 'block';
+  const res = await fetch('/api/shorten', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: document.getElementById('url').value,
+                           alias: document.getElementById('alias').value })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    box.innerHTML = '<span class="ok">Done!</span> <a href="' + data.shortUrl + '" target="_blank">' +
+                    data.shortUrl + '</a>';
+  } else {
+    box.innerHTML = '<span class="err">' + (data.message || 'Something went wrong') + '</span>';
+  }
+}
+
+async function stats() {
+  const box = document.getElementById('statResult');
+  box.style.display = 'block';
+  const code = document.getElementById('statCode').value.trim();
+  const res = await fetch('/api/stats/' + encodeURIComponent(code));
+  const data = await res.json();
+  if (res.ok) {
+    box.textContent = data.clicks + ' clicks | created ' + data.createdAt + ' | ' + data.originalUrl;
+  } else {
+    box.innerHTML = '<span class="err">' + (data.message || 'Not found') + '</span>';
+  }
+}
+</script>
+</body>
+</html>
